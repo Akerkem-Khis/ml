@@ -10,7 +10,7 @@
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#24453a,var(--bg) 65%);color:var(--ink);font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
     main{max-width:900px;margin:auto;padding:36px 22px 48px}header{margin-bottom:25px}.eyebrow{color:var(--accent);font-weight:750;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
     h1{font-size:clamp(2.1rem,7vw,3.6rem);line-height:1.05;margin:10px 0 12px;letter-spacing:-.04em}header p{color:var(--muted);max-width:650px;margin:0}
-    .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 60px #0003}.camera{position:relative;min-height:300px;background:#08100f;border-radius:15px;overflow:hidden;display:grid;place-items:center}video{width:100%;height:100%;min-height:300px;object-fit:cover;display:none}video.active{display:block}.placeholder{color:var(--muted);text-align:center;padding:30px}.placeholder span{font-size:3rem;display:block;margin-bottom:8px}.live{position:absolute;top:13px;left:13px;padding:5px 10px;border-radius:99px;background:#172b26d9;font-size:.8rem;display:none}.live.active{display:block}.live i{display:inline-block;width:9px;height:9px;background:var(--accent);border-radius:50%;margin-right:7px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 60px #0003}.camera{position:relative;min-height:300px;background:#08100f;border-radius:15px;overflow:hidden;display:grid;place-items:center}video{width:100%;height:100%;min-height:300px;object-fit:contain;display:none}video.active{display:block}.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.placeholder{color:var(--muted);text-align:center;padding:30px}.placeholder span{font-size:3rem;display:block;margin-bottom:8px}.live{position:absolute;top:13px;left:13px;padding:5px 10px;border-radius:99px;background:#172b26d9;font-size:.8rem;display:none}.live.active{display:block}.live i{display:inline-block;width:9px;height:9px;background:var(--accent);border-radius:50%;margin-right:7px}
     .controls{display:flex;gap:12px;margin-top:15px;flex-wrap:wrap}button{font:inherit;font-weight:750;border:0;border-radius:13px;padding:12px 18px;min-height:54px;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--accent);color:#142017;flex:1}.secondary{background:#263b36;color:var(--ink);border:1px solid #456058}.status{margin:13px 2px 0;color:var(--muted);min-height:1.5em}
     h2{font-size:1.1rem;margin:2px 0 8px}.result{color:var(--accent);font-size:1.2rem;font-weight:700;min-height:3.1em}.hint{color:var(--muted);font-size:.95rem}.switch-row{display:flex;align-items:center;gap:12px;margin:20px 0 8px}.switch-row input{width:24px;height:24px;accent-color:var(--accent)}.voice-test{width:100%;margin:8px 0}.notice{margin-top:18px;border-left:4px solid var(--accent);padding:12px 15px;color:var(--muted);background:#172824;border-radius:0 12px 12px 0;font-size:.9rem}
     @media(max-width:690px){main{padding:25px 15px}.layout{grid-template-columns:1fr}.camera,video{min-height:230px}.panel{padding:15px}}
@@ -25,8 +25,8 @@
   </header>
   <div class="layout">
     <section class="panel" aria-label="Камера көрінісі">
-      <div class="camera"><video id="camera" autoplay muted playsinline aria-label="Камерадан тікелей көрініс"></video><div id="placeholder" class="placeholder"><span aria-hidden="true">◉</span>Камераны қосу үшін батырманы басыңыз</div><div class="live" id="live"><i></i>Камера қосулы</div></div>
-      <div class="controls"><button class="primary" id="start">Камераны қосу</button><button class="secondary" id="switch-camera" disabled>Алдыңғы камераға ауысу</button><button class="secondary" id="stop" disabled>Тоқтату</button></div>
+      <div class="camera"><video id="camera" autoplay muted playsinline aria-label="Камерадан тікелей көрініс"></video><canvas id="overlay" class="overlay" aria-hidden="true"></canvas><div id="placeholder" class="placeholder"><span aria-hidden="true">◉</span>Камераны қосу үшін батырманы басыңыз</div><div class="live" id="live"><i></i>Камера қосулы</div></div>
+      <div class="controls"><button class="primary" id="start">Камераны қосу</button><button class="secondary" id="switch-camera" disabled>Алдыңғы камераға ауысу</button><button class="secondary" id="stop" disabled>Тоқтату</button><button class="secondary" id="compare" disabled>YOLO модельдерін салыстыру</button></div>
       <div class="status" id="status" role="status" aria-live="polite">Дайын. Камераны қосыңыз.</div>
     </section>
     <aside class="panel" aria-label="Анықтау нәтижесі">
@@ -34,6 +34,7 @@
       <p class="hint" id="detail">Камера іске қосылғанда нәтиже осында көрсетіледі.</p>
       <label class="switch-row"><input id="voice" type="checkbox" checked><span>Дауыстап айту</span></label>
       <button class="secondary voice-test" id="voice-test" type="button">Дауысты тексеру</button>
+      <h2>Модельдерді салыстыру</h2><p class="hint" id="comparison" aria-live="polite">Камераны қосып, осы кадрды YOLOv8n, YOLOv8s және YOLO26n модельдерімен салыстырыңыз. Кадрдағы нәтиже дәлдік метрикасын алмастырмайды.</p>
       <p class="hint">Дауыс браузер арқылы ойнатылады. Қазақша дауыс құрылғыда болмаса, браузер әдепкі дауысты қолдануы мүмкін.</p>
     </aside>
   </div>
@@ -41,10 +42,26 @@
 </main>
 <script>
 (() => {
-  const video = document.querySelector('#camera'), start = document.querySelector('#start'), stop = document.querySelector('#stop'), switchCamera = document.querySelector('#switch-camera');
+  const video = document.querySelector('#camera'), start = document.querySelector('#start'), stop = document.querySelector('#stop'), switchCamera = document.querySelector('#switch-camera'), compareButton = document.querySelector('#compare');
   const status = document.querySelector('#status'), result = document.querySelector('#result'), detail = document.querySelector('#detail');
-  const placeholder = document.querySelector('#placeholder'), live = document.querySelector('#live'), voice = document.querySelector('#voice'), voiceTest = document.querySelector('#voice-test');
-  const canvas = document.createElement('canvas'); let stream = null, timer = null, busy = false, previous = '', lastSpeech = 0, repeatCount = 0, lastDetectionAt = 0, facingMode = 'environment';
+  const placeholder = document.querySelector('#placeholder'), live = document.querySelector('#live'), voice = document.querySelector('#voice'), voiceTest = document.querySelector('#voice-test'), comparison = document.querySelector('#comparison');
+  const canvas = document.createElement('canvas'), overlay = document.querySelector('#overlay'), overlayContext = overlay.getContext('2d'); let stream = null, timer = null, busy = false, previous = '', lastSpeech = 0, repeatCount = 0, lastDetectionAt = 0, facingMode = 'environment';
+  function drawBoxes(objects) {
+    const rect = overlay.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    overlay.width = Math.round(rect.width * dpr); overlay.height = Math.round(rect.height * dpr);
+    overlayContext.setTransform(dpr, 0, 0, dpr, 0, 0); overlayContext.clearRect(0, 0, rect.width, rect.height);
+    if (!video.videoWidth || !video.videoHeight) return;
+    const scale = Math.min(rect.width / video.videoWidth, rect.height / video.videoHeight);
+    const offsetX = (rect.width - video.videoWidth * scale) / 2, offsetY = (rect.height - video.videoHeight * scale) / 2;
+    objects.forEach(item => {
+      const [x1, y1, x2, y2] = item.box.map(Number), x = offsetX + x1 * scale, y = offsetY + y1 * scale, w = (x2 - x1) * scale, h = (y2 - y1) * scale;
+      overlayContext.strokeStyle = '#b8f36b'; overlayContext.lineWidth = 3; overlayContext.strokeRect(x, y, w, h);
+      const label = `${item.label} · ${Math.round(item.confidence * 100)}%`, fontSize = 15;
+      overlayContext.font = `700 ${fontSize}px system-ui`; const labelWidth = overlayContext.measureText(label).width + 12;
+      overlayContext.fillStyle = '#b8f36b'; overlayContext.fillRect(x, Math.max(offsetY, y - 25), labelWidth, 23);
+      overlayContext.fillStyle = '#142017'; overlayContext.fillText(label, x + 6, Math.max(offsetY + 17, y - 8));
+    });
+  }
   const say = (text, force = false) => {
     if (!force && !voice.checked) return false;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = 'Бұл браузерде дауыстап айту қолжетімсіз. Chrome немесе Edge қолданып көріңіз.'; return false; }
@@ -56,6 +73,17 @@
     speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(utterance); return true;
   };
   voiceTest.addEventListener('click', () => say('Қазақша дауыс тексеріліп жатыр. Дыбыс естілсе, дауыс жұмыс істейді.', true));
+  compareButton.addEventListener('click', async () => {
+    if (!stream || busy || video.readyState < 2) return;
+    busy = true; compareButton.disabled = true; comparison.textContent = 'Бір кадр үш модельде өңделіп жатыр…';
+    try {
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const response = await fetch('/compare', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72)})});
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Салыстыру орындалмады.');
+      comparison.innerHTML = data.models.map(item => `<strong>${item.model}</strong>: ${item.count} нысан · ${item.inference_ms} мс${item.top.length ? ` · ${item.top.map(object => `${object.label} (${Math.round(object.confidence * 100)}%)`).join(', ')}` : ''}`).join('<br>');
+    } catch (error) { comparison.textContent = error.message || 'Модельдерді салыстыру мүмкін болмады.'; }
+    finally { busy = false; compareButton.disabled = !stream; }
+  });
   async function scan() {
     if (!stream || busy || video.readyState < 2) return; busy = true;
     try {
@@ -64,6 +92,7 @@
       const response = await fetch('/detect', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72)})});
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Қате пайда болды.');
       const objects = data.objects || [];
+      drawBoxes(objects);
       if (!objects.length) { result.textContent = 'Нысан анықталмады.'; detail.textContent = 'Камера көрінісінен таныс нысан табылған жоқ.'; if (Date.now() - lastDetectionAt > 5000) { previous = ''; repeatCount = 0; } status.textContent = 'Көрініс тексеріліп жатыр.'; return; }
       const visibleObjects = objects.slice(0, 5);
       result.textContent = visibleObjects.map(item => `${item.message} (${Math.round(item.confidence * 100)}%)`).join(' ');
@@ -81,7 +110,7 @@
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode}},audio:false});
     video.srcObject = stream; await video.play();
     video.classList.add('active'); placeholder.hidden = true; live.classList.add('active');
-    start.disabled = true; stop.disabled = false; switchCamera.disabled = false;
+    start.disabled = true; stop.disabled = false; switchCamera.disabled = false; compareButton.disabled = false;
     switchCamera.textContent = facingMode === 'environment' ? 'Алдыңғы камераға ауысу' : 'Артқы камераға ауысу';
     status.textContent = 'Көрініс тексеріліп жатыр.'; timer = setInterval(scan, 1300); scan();
   }
@@ -97,7 +126,7 @@
   switchCamera.addEventListener('click', async () => {
     const previousMode = facingMode; clearInterval(timer); timer = null; previous = ''; repeatCount = 0; lastDetectionAt = 0;
     if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
-    switchCamera.disabled = true; stop.disabled = true; status.textContent = 'Камера ауыстырылып жатыр…';
+    switchCamera.disabled = true; stop.disabled = true; compareButton.disabled = true; status.textContent = 'Камера ауыстырылып жатыр…';
     facingMode = previousMode === 'environment' ? 'user' : 'environment';
     try { await openCamera(); }
     catch (error) {
@@ -106,7 +135,7 @@
     }
   });
   stop.addEventListener('click', () => { clearInterval(timer); timer = null; previous = ''; repeatCount = 0; lastDetectionAt = 0; if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
-    video.classList.remove('active'); placeholder.hidden = false; live.classList.remove('active'); start.disabled = false; stop.disabled = true; switchCamera.disabled = true; status.textContent = 'Камера тоқтатылды.'; if ('speechSynthesis' in window) speechSynthesis.cancel(); });
+    video.classList.remove('active'); placeholder.hidden = false; live.classList.remove('active'); overlayContext.clearRect(0, 0, overlay.width, overlay.height); start.disabled = false; stop.disabled = true; switchCamera.disabled = true; compareButton.disabled = true; status.textContent = 'Камера тоқтатылды.'; if ('speechSynthesis' in window) speechSynthesis.cancel(); });
 })();
 </script>
 </body>

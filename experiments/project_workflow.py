@@ -1,4 +1,4 @@
-"""Prepare COCO128, run EDA, and compare a YOLO baseline with two fine-tuned models.
+"""Prepare COCO128, run EDA, and compare YOLOv8 and YOLO26 model variants.
 
 Run from the repository root:
     python experiments/project_workflow.py --prepare-only
@@ -285,6 +285,7 @@ def benchmark(data_yaml: Path, epochs: int, batch: int, device: str) -> None:
         ("YOLOv8n pretrained baseline", "yolov8n.pt", False),
         ("YOLOv8n fine-tuned", "yolov8n.pt", True),
         ("YOLOv8s fine-tuned", "yolov8s.pt", True),
+        ("YOLO26n fine-tuned", "yolo26n.pt", True),
     ]
     rows = []
     error_totals = []

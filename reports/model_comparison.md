@@ -4,6 +4,8 @@
 Көрсеткіштер: Precision, Recall, mAP50, mAP50–95 және CPU/GPU inference уақыты; қате мысалдары `errors_*.csv` ішінде.
 YOLO validation графиктері мен confusion matrix `runs/` ішіне сақталады.
 
+Ескерту: төмендегі сандар YOLO26 қосылмай тұрған бұрынғы іске қосудан алынған. `python experiments/project_workflow.py --epochs 10 --batch 8 --device cpu` командасын орындағанда YOLOv8n baseline, үйретілген YOLOv8n/YOLOv8s және үйретілген YOLO26n бар жаңа кесте жасалады. Қазіргі сандарды YOLO26 нәтижесі ретінде түсіндіруге болмайды.
+
 | Модель | Precision | Recall | mAP50 | mAP50-95 | мс/сурет | TP | FP | FN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | YOLOv8n бастапқы | 0.716 | 0.579 | 0.734 | 0.599 | 33.8 | 51 | 5 | 55 |

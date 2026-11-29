@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Camera-based assistive vision prototype with Kazakh audio cues"
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "ultralytics>=8.3,<9",
+    "ultralytics>=8.4,<9",
     "opencv-python>=4.10,<5",
     "pyttsx3>=2.98,<3",
     "flask>=3.0,<4",

@@ -93,14 +93,19 @@ def kazakh_label(label: str) -> str:
     return KAZAKH_LABELS.get(label, "анықталмаған нысан")
 
 
-def make_guidance(detection: Detection, frame_width: int) -> str:
-    """Turn a detection into a short directional cue (not a safety guarantee)."""
-    x1, _, x2, y2 = detection.box
+def get_position(detection: Detection, frame_width: int) -> str:
+    """Return the horizontal position based on the box center."""
+    x1, _, x2, _ = detection.box
     center_x = (x1 + x2) / 2
-    position = "сол жақта" if center_x < frame_width / 3 else "оң жақта" if center_x > frame_width * 2 / 3 else "алдыңызда"
+    return "сол жақта" if center_x < frame_width / 3 else "оң жақта" if center_x > frame_width * 2 / 3 else "алдыңызда"
+
+
+def make_guidance(detection: Detection, frame_width: int, frame_height: int) -> str:
+    """Turn a detection into a short directional cue (not a safety guarantee)."""
+    x1, y1, x2, y2 = detection.box
+    position = get_position(detection, frame_width)
     # Use the bounding box's frame-area ratio as a rough prominence cue, not meters.
-    frame_height = max(y2, 1)
-    box_area_ratio = max(0.0, (x2 - x1) * (y2 - detection.box[1]) / (frame_width * frame_height))
+    box_area_ratio = max(0.0, (x2 - x1) * (y2 - y1) / (frame_width * frame_height))
     label = kazakh_label(detection.label)
     prominence = " Ірі көрінеді." if box_area_ratio > 0.18 else ""
     return f"{label}, {position}.{prominence}"

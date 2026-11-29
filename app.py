@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+from time import perf_counter
 
 import cv2
 import numpy as np
@@ -12,14 +13,15 @@ from flask import Flask, jsonify, render_template, request
 try:
     from .config import MODEL_NAME
     from .detector import ObjectDetector
-    from .guidance import kazakh_label, make_guidance
+    from .guidance import get_position, kazakh_label, make_guidance
 except ImportError:  # python app.py from the project folder
     from config import MODEL_NAME
     from detector import ObjectDetector
-    from guidance import kazakh_label, make_guidance
+    from guidance import get_position, kazakh_label, make_guidance
 
 app = Flask(__name__)
 detector: ObjectDetector | None = None
+comparison_detectors: dict[str, ObjectDetector] = {}
 
 
 @app.get("/")
@@ -46,11 +48,47 @@ def detect():
             "label": kazakh_label(item.label),
             "confidence": round(item.confidence, 2),
             "box": list(item.box),
-            "message": make_guidance(item, frame.shape[1]),
+            "position": get_position(item, frame.shape[1]),
+            "message": make_guidance(item, frame.shape[1], frame.shape[0]),
         } for item in found[:8]])
     except Exception:
         logging.exception("Кадрды өңдеу сәтсіз аяқталды")
         return jsonify(error="Кадрды өңдеу мүмкін болмады. Сервер журналын тексеріңіз."), 500
+
+
+@app.post("/compare")
+def compare():
+    """Run the same frame through the two bundled COCO pretrained models."""
+    payload = request.get_json(silent=True) or {}
+    image_data = payload.get("image", "")
+    if not image_data.startswith("data:image/") or "," not in image_data:
+        return jsonify(error="Камерадан кадр алынбады."), 400
+    try:
+        raw = base64.b64decode(image_data.split(",", 1)[1], validate=True)
+        frame = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if frame is None:
+            raise ValueError("Invalid image")
+        results = []
+        for model_name in ("yolov8n.pt", "yolov8s.pt", "yolo26n.pt"):
+            model = comparison_detectors.get(model_name)
+            if model is None:
+                model = comparison_detectors[model_name] = ObjectDetector(model_name)
+            started = perf_counter()
+            found = model.detect(frame)
+            elapsed_ms = (perf_counter() - started) * 1000
+            results.append({
+                "model": model_name.replace(".pt", ""),
+                "inference_ms": round(elapsed_ms, 1),
+                "count": len(found),
+                "top": [{
+                    "label": kazakh_label(item.label),
+                    "confidence": round(item.confidence, 2),
+                } for item in found[:3]],
+            })
+        return jsonify(models=results)
+    except Exception:
+        logging.exception("Модельдерді салыстыру сәтсіз аяқталды")
+        return jsonify(error="Модельдерді салыстыру мүмкін болмады. Сервер журналын тексеріңіз."), 500
 
 
 if __name__ == "__main__":

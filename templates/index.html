@@ -42,7 +42,7 @@
       <button class="secondary voice-test" id="voice-test" type="button">Дауысты тексеру</button>
       <button class="secondary voice-test" id="read-text" type="button" disabled>Кадрдағы мәтінді оқу / Читать текст</button>
       <p class="hint" id="ocr-result" aria-live="polite" dir="auto">OCR мәтінін оқу үшін камераны қосып, батырманы басыңыз.</p>
-      <h2>Модельдерді салыстыру</h2><p class="hint" id="comparison" aria-live="polite">Камераны қосып, осы кадрды YOLOv8n, YOLOv8s және YOLO26n модельдерімен салыстырыңыз. Кадрдағы нәтиже дәлдік метрикасын алмастырмайды.</p>
+      <h2>Модельдерді салыстыру</h2><p class="hint" id="comparison" aria-live="polite">Камераны қосып, осы кадрды YOLOv8n және YOLOv8s модельдерімен салыстырыңыз. Кадрдағы нәтиже дәлдік метрикасын алмастырмайды.</p>
       <p class="hint">Дауыс браузерде ойнатылады. Таңдалған тілдің дауысы Windows-та болмаса, браузердің әдепкі дауысы қолданылуы мүмкін.</p>
     </aside>
   </div>
@@ -109,7 +109,7 @@
   });
   compareButton.addEventListener('click', async () => {
     if (!stream || busy || video.readyState < 2) return;
-    busy = true; compareButton.disabled = true; comparison.textContent = 'Бір кадр үш модельде өңделіп жатыр…';
+    busy = true; compareButton.disabled = true; comparison.textContent = 'Бір кадр екі модельде өңделіп жатыр…';
     try {
       canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
       const response = await fetch('/compare', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72),language:getLanguage()})});
@@ -127,10 +127,21 @@
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Қате пайда болды.');
       const objects = data.objects || [];
       drawBoxes(objects);
-      if (!objects.length) { result.textContent = 'Нысан анықталмады.'; detail.textContent = 'Камера көрінісінен таныс нысан табылған жоқ.'; if (Date.now() - lastDetectionAt > 5000) lastSpeechByMessage.clear(); status.textContent = 'Көрініс тексеріліп жатыр.'; return; }
+      if (!objects.length) {
+        const isRussian = getLanguage() === 'ru';
+        result.textContent = isRussian ? 'Объект не найден.' : 'Нысан анықталмады.';
+        detail.textContent = isRussian
+          ? 'Эта модель ищет только знакомые классы COCO (например, человек, стул, чашка, автомобиль). Стены, ямы и лестницы она распознавать не обучена. Проверьте свет и наведите камеру на объект целиком.'
+          : 'Бұл модель тек COCO санаттарын іздейді (мысалы, адам, орындық, кесе, көлік). Қабырға, шұңқыр және баспалдақты тануға үйретілмеген. Жарықты тексеріп, камераны нысан толық көрінетіндей бағыттаңыз.';
+        if (data.model) detail.textContent += isRussian ? ` Модель: ${data.model}, порог: ${Math.round(data.confidence_threshold * 100)}%.` : ` Модель: ${data.model}, шек: ${Math.round(data.confidence_threshold * 100)}%.`;
+        if (Date.now() - lastDetectionAt > 5000) lastSpeechByMessage.clear();
+        status.textContent = isRussian ? 'Кадр проверен.' : 'Кадр тексерілді.';
+        return;
+      }
       const visibleObjects = objects.slice(0, 5);
       result.textContent = visibleObjects.map(item => `${item.message} (${Math.round(item.confidence * 100)}%)`).join(' ');
       detail.textContent = `Барлығы ${objects.length} нысан анықталды. Бірдей дауыс хабарламасы 5 секунд ішінде қайталанбайды.`;
+      if (data.model) detail.textContent += ` ${data.model} · шек ${Math.round(data.confidence_threshold * 100)}%.`;
       const now = Date.now(); lastDetectionAt = now;
       status.textContent = 'Көрініс тексеріліп жатыр.';
       const announceable = objects.find(item => now - (lastSpeechByMessage.get(item.message) || 0) >= speechCooldownMs);

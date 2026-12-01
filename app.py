@@ -11,12 +11,12 @@ import numpy as np
 from flask import Flask, jsonify, render_template, request
 
 try:
-    from .config import MODEL_NAME
+    from .config import CONFIDENCE_THRESHOLD, MODEL_NAME
     from .detector import ObjectDetector
     from .guidance import get_position, localized_label, make_guidance, normalize_language
     from .ocr import OCRUnavailableError, read_text
 except ImportError:  # python app.py from the project folder
-    from config import MODEL_NAME
+    from config import CONFIDENCE_THRESHOLD, MODEL_NAME
     from detector import ObjectDetector
     from guidance import get_position, localized_label, make_guidance, normalize_language
     from ocr import OCRUnavailableError, read_text
@@ -47,16 +47,16 @@ def detect():
         if detector is None:
             detector = ObjectDetector(MODEL_NAME)
         found = detector.detect(frame)
-        return jsonify(objects=[{
+        return jsonify(model=MODEL_NAME, confidence_threshold=CONFIDENCE_THRESHOLD, objects=[{
             "label": localized_label(item.label, language),
             "confidence": round(item.confidence, 2),
             "box": list(item.box),
             "position": get_position(item, frame.shape[1], language),
             "message": make_guidance(item, frame.shape[1], frame.shape[0], language),
         } for item in found[:8]])
-    except Exception:
+    except Exception as error:
         logging.exception("Кадрды өңдеу сәтсіз аяқталды")
-        return jsonify(error="Кадрды өңдеу мүмкін болмады. Сервер журналын тексеріңіз."), 500
+        return jsonify(error=f"Кадр өңделмеді: {error}"), 500
 
 
 @app.post("/read-text")
@@ -94,7 +94,7 @@ def compare():
         if frame is None:
             raise ValueError("Invalid image")
         results = []
-        for model_name in ("yolov8n.pt", "yolov8s.pt", "yolo26n.pt"):
+        for model_name in ("yolov8n.pt", "yolov8s.pt"):
             model = comparison_detectors.get(model_name)
             if model is None:
                 model = comparison_detectors[model_name] = ObjectDetector(model_name)

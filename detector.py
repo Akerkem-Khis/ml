@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pathlib import Path
 
 from ultralytics import YOLO
 
@@ -17,7 +18,14 @@ class Detection:
 
 class ObjectDetector:
     def __init__(self, model_name: str) -> None:
-        self.model = YOLO(model_name)
+        # Resolve bundled checkpoints next to this source file, regardless of
+        # the directory from which the Flask app was launched.
+        candidate = Path(model_name)
+        if not candidate.is_absolute():
+            bundled = Path(__file__).resolve().parent / candidate
+            if bundled.is_file():
+                candidate = bundled
+        self.model = YOLO(str(candidate))
 
     def detect(self, frame) -> list[Detection]:
         result = self.model.predict(frame, conf=CONFIDENCE_THRESHOLD, verbose=False)[0]

@@ -13,12 +13,12 @@ from flask import Flask, jsonify, render_template, request
 try:
     from .config import CONFIDENCE_THRESHOLD, MODEL_NAME
     from .detector import ObjectDetector
-    from .guidance import get_position, localized_label, make_guidance, normalize_language
+    from .guidance import get_position, localized_label, make_guidance, message_priority, normalize_language
     from .ocr import OCRUnavailableError, read_text
 except ImportError:  # python app.py from the project folder
     from config import CONFIDENCE_THRESHOLD, MODEL_NAME
     from detector import ObjectDetector
-    from guidance import get_position, localized_label, make_guidance, normalize_language
+    from guidance import get_position, localized_label, make_guidance, message_priority, normalize_language
     from ocr import OCRUnavailableError, read_text
 
 app = Flask(__name__)
@@ -46,9 +46,14 @@ def detect():
             raise ValueError("Invalid image")
         if detector is None:
             detector = ObjectDetector(MODEL_NAME)
+        started = perf_counter()
         found = detector.detect(frame)
-        return jsonify(model=MODEL_NAME, confidence_threshold=CONFIDENCE_THRESHOLD, objects=[{
+        inference_ms = round((perf_counter() - started) * 1000, 1)
+        return jsonify(model=MODEL_NAME, confidence_threshold=CONFIDENCE_THRESHOLD,
+            inference_ms=inference_ms, frame_width=int(frame.shape[1]), frame_height=int(frame.shape[0]), objects=[{
             "label": localized_label(item.label, language),
+            "class_name": item.label,
+            "priority": message_priority(item.label),
             "confidence": round(item.confidence, 2),
             "box": list(item.box),
             "position": get_position(item, frame.shape[1], language),

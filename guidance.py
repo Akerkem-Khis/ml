@@ -119,6 +119,13 @@ RUSSIAN_LABELS = {
     "toothbrush": "зубная щётка", "stairs": "лестница",
 }
 
+# These labels may matter as nearby physical objects in an indoor camera test.
+# They are not proof of danger: one RGB frame cannot determine motion or range.
+OBSTACLE_CLASSES = {
+    "person", "bicycle", "car", "motorcycle", "bus", "truck",
+    "bench", "chair", "couch", "dining table", "dog", "cat",
+}
+
 
 def normalize_language(language: str | None) -> str:
     """Accept only the two languages offered in the user interface."""
@@ -130,6 +137,15 @@ def localized_label(label: str, language: str = "kk") -> str:
     if normalize_language(language) == "ru":
         return RUSSIAN_LABELS.get(label, "неизвестный объект")
     return KAZAKH_LABELS.get(label, "анықталмаған нысан")
+
+
+def message_priority(label: str) -> int:
+    """Return speech order: 1 critical, 2 obstacle, 3 navigation, 4 info.
+
+    This prototype has no reliable critical-hazard or navigation detector, so
+    it only emits obstacle (2) and information (4) priorities.
+    """
+    return 2 if label in OBSTACLE_CLASSES else 4
 
 
 def kazakh_label(label: str) -> str:
@@ -148,14 +164,8 @@ def get_position(detection: Detection, frame_width: int, language: str = "kk") -
 
 def make_guidance(detection: Detection, frame_width: int, frame_height: int, language: str = "kk") -> str:
     """Return a short directional cue, never a distance or safety estimate."""
-    x1, y1, x2, y2 = detection.box
     position = get_position(detection, frame_width, language)
-    # Box size is only visual prominence; this single camera cannot measure meters.
-    frame_area = max(1, frame_width * frame_height)
-    box_area_ratio = max(0.0, (x2 - x1) * (y2 - y1) / frame_area)
     label = localized_label(detection.label, language)
     if normalize_language(language) == "ru":
-        prominence = " Крупный объект." if box_area_ratio > 0.18 else ""
-        return f"{label}, {position}.{prominence}"
-    prominence = " Ірі көрінеді." if box_area_ratio > 0.18 else ""
-    return f"{label}, {position}.{prominence}"
+        return f"{label}, {position}."
+    return f"{label}, {position}."

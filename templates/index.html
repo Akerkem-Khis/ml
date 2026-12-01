@@ -12,6 +12,7 @@
     h1{font-size:clamp(2.1rem,7vw,3.6rem);line-height:1.05;margin:10px 0 12px;letter-spacing:-.04em}header p{color:var(--muted);max-width:650px;margin:0}
     .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 60px #0003}.camera{position:relative;min-height:300px;background:#08100f;border-radius:15px;overflow:hidden;display:grid;place-items:center}video{width:100%;height:100%;min-height:300px;object-fit:contain;display:none}video.active{display:block}.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.placeholder{color:var(--muted);text-align:center;padding:30px}.placeholder span{font-size:3rem;display:block;margin-bottom:8px}.live{position:absolute;top:13px;left:13px;padding:5px 10px;border-radius:99px;background:#172b26d9;font-size:.8rem;display:none}.live.active{display:block}.live i{display:inline-block;width:9px;height:9px;background:var(--accent);border-radius:50%;margin-right:7px}
     .controls{display:flex;gap:12px;margin-top:15px;flex-wrap:wrap}button{font:inherit;font-weight:750;border:0;border-radius:13px;padding:12px 18px;min-height:54px;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--accent);color:#142017;flex:1}.secondary{background:#263b36;color:var(--ink);border:1px solid #456058}.status{margin:13px 2px 0;color:var(--muted);min-height:1.5em}
+    .setting{display:grid;gap:4px;margin:12px 0;color:var(--muted);font-size:.9rem}.setting input,.setting select{width:100%;accent-color:var(--accent)}.setting select{font:inherit;color:var(--ink);background:#20342e;border:1px solid #557066;border-radius:9px;min-height:42px;padding:6px 10px}.setting output{color:var(--ink)}
     h2{font-size:1.1rem;margin:2px 0 8px}.result{color:var(--accent);font-size:1.2rem;font-weight:700;min-height:3.1em}.hint{color:var(--muted);font-size:.95rem}#ocr-result{white-space:pre-wrap;overflow-wrap:anywhere}.switch-row{display:flex;align-items:center;gap:12px;margin:20px 0 8px}.switch-row input{width:24px;height:24px;accent-color:var(--accent)}.voice-test{width:100%;margin:8px 0}.language-row{display:grid;gap:6px;margin:18px 0 8px;font-weight:700}.language-row select{font:inherit;color:var(--ink);background:#20342e;border:1px solid #557066;border-radius:11px;min-height:50px;padding:8px 12px}.language-row select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.notice{margin-top:18px;border-left:4px solid var(--accent);padding:12px 15px;color:var(--muted);background:#172824;border-radius:0 12px 12px 0;font-size:.9rem}
     @media(max-width:690px){main{padding:25px 15px}.layout{grid-template-columns:1fr}.camera,video{min-height:230px}.panel{padding:15px}}
   </style>
@@ -39,11 +40,14 @@
       <h2>Соңғы анықтау</h2><div class="result" id="result" aria-live="polite">Әзірге нысан жоқ.</div>
       <p class="hint" id="detail">Камера іске қосылғанда нәтиже осында көрсетіледі.</p>
       <label class="switch-row"><input id="voice" type="checkbox" checked><span>Дауыстап айту</span></label>
+      <label class="setting" for="speech-volume">Дауыс қаттылығы / Громкость <output id="volume-value">80%</output><input id="speech-volume" type="range" min="0.1" max="1" value="0.8" step="0.1"></label>
+      <label class="setting" for="speech-rate">Сөйлеу жылдамдығы / Скорость <output id="rate-value">1.0×</output><input id="speech-rate" type="range" min="0.75" max="1.25" value="1" step="0.05"></label>
+      <label class="setting" for="speech-detail">Хабарлама ұзындығы / Подробность<select id="speech-detail"><option value="short">Қысқа / Коротко</option><option value="full">Толық / Подробно</option></select></label>
       <button class="secondary voice-test" id="voice-test" type="button">Дауысты тексеру</button>
       <button class="secondary voice-test" id="read-text" type="button" disabled>Кадрдағы мәтінді оқу / Читать текст</button>
       <p class="hint" id="ocr-result" aria-live="polite" dir="auto">OCR мәтінін оқу үшін камераны қосып, батырманы басыңыз.</p>
       <h2>Модельдерді салыстыру</h2><p class="hint" id="comparison" aria-live="polite">Камераны қосып, осы кадрды YOLOv8n және YOLOv8s модельдерімен салыстырыңыз. Кадрдағы нәтиже дәлдік метрикасын алмастырмайды.</p>
-      <p class="hint">Дауыс браузерде ойнатылады. Таңдалған тілдің дауысы Windows-та болмаса, браузердің әдепкі дауысы қолданылуы мүмкін.</p>
+      <p class="hint">Дауыс браузерде ойнатылады. Айналадағы дыбысты есту үшін ашық типті немесе сүйек өткізгіш құлаққап таңдаңыз.</p>
     </aside>
   </div>
   <div class="notice"><strong>Ескерту:</strong> бұл — тәжірибелік жоба. Ол кедергілерді өткізіп алуы немесе қате тануы мүмкін; қауіпсіз жүруге арналған құралдардың орнына қолданбаңыз.</div>
@@ -53,16 +57,24 @@
   const video = document.querySelector('#camera'), start = document.querySelector('#start'), stop = document.querySelector('#stop'), switchCamera = document.querySelector('#switch-camera'), compareButton = document.querySelector('#compare'), readTextButton = document.querySelector('#read-text');
   const status = document.querySelector('#status'), result = document.querySelector('#result'), detail = document.querySelector('#detail');
   const placeholder = document.querySelector('#placeholder'), live = document.querySelector('#live'), voice = document.querySelector('#voice'), voiceTest = document.querySelector('#voice-test'), comparison = document.querySelector('#comparison'), ocrResult = document.querySelector('#ocr-result'), languageSelect = document.querySelector('#language');
+  const volumeControl = document.querySelector('#speech-volume'), rateControl = document.querySelector('#speech-rate'), detailControl = document.querySelector('#speech-detail');
   const canvas = document.createElement('canvas'), overlay = document.querySelector('#overlay'), overlayContext = overlay.getContext('2d'); let stream = null, timer = null, busy = false, lastDetectionAt = 0, facingMode = 'environment';
-  const lastSpeechByMessage = new Map(), speechCooldownMs = 5000;
+  const lastSpeechByMessage = new Map(), speechQueue = [], speechCooldownMs = 7000;
+  let currentSpeechPriority = 99, audioContext = null;
   const getLanguage = () => languageSelect.value === 'ru' ? 'ru' : 'kk';
   languageSelect.value = localStorage.getItem('sezun-speech-language') === 'ru' ? 'ru' : 'kk';
+  for (const [control, key, fallback] of [[volumeControl,'volume','0.8'],[rateControl,'rate','1'],[detailControl,'detail','short']]) control.value = localStorage.getItem(`sezun-${key}`) || fallback;
+  const updateSettingLabels = () => { document.querySelector('#volume-value').value = `${Math.round(Number(volumeControl.value) * 100)}%`; document.querySelector('#rate-value').value = `${Number(rateControl.value).toFixed(2).replace(/0$/, '')}×`; };
+  updateSettingLabels();
+  for (const [control, key] of [[volumeControl,'volume'],[rateControl,'rate'],[detailControl,'detail']]) control.addEventListener('input', () => { localStorage.setItem(`sezun-${key}`, control.value); updateSettingLabels(); });
+  const clearSpeechQueue = () => { speechQueue.length = 0; if ('speechSynthesis' in window) speechSynthesis.cancel(); currentSpeechPriority = 99; };
   languageSelect.addEventListener('change', () => {
     localStorage.setItem('sezun-speech-language', getLanguage());
     lastSpeechByMessage.clear();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    clearSpeechQueue();
     status.textContent = getLanguage() === 'ru' ? 'Язык речи: русский.' : 'Дауыс тілі: қазақша.';
   });
+  voice.addEventListener('change', () => { if (!voice.checked) clearSpeechQueue(); });
   function drawBoxes(objects) {
     const rect = overlay.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     overlay.width = Math.round(rect.width * dpr); overlay.height = Math.round(rect.height * dpr);
@@ -83,14 +95,58 @@
     if (!force && !voice.checked) return false;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = 'Бұл браузерде дауыстап айту қолжетімсіз. Chrome немесе Edge қолданып көріңіз.'; return false; }
     const language = getLanguage(), prefix = language === 'ru' ? 'ru' : 'kk';
-    const utterance = new SpeechSynthesisUtterance(text); utterance.lang = language === 'ru' ? 'ru-RU' : 'kk-KZ'; utterance.rate = 0.92;
+    const utterance = new SpeechSynthesisUtterance(text); utterance.lang = language === 'ru' ? 'ru-RU' : 'kk-KZ'; utterance.rate = Number(rateControl.value); utterance.volume = Number(volumeControl.value);
     const selectedVoice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith(prefix));
     if (selectedVoice) utterance.voice = selectedVoice;
     utterance.onstart = () => { status.textContent = selectedVoice ? 'Дауыс ойнатылып жатыр.' : 'Таңдалған тілдің жүйелік дауысы табылмады; браузердің әдепкі дауысы қолданылуы мүмкін.'; };
     utterance.onerror = () => { status.textContent = 'Дауыс ойнатылмады. Құрылғы дыбысын және браузердің сөйлеу баптауын тексеріңіз.'; };
-    speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(utterance); return true;
+    speechSynthesis.resume(); speechSynthesis.speak(utterance); return utterance;
   };
-  voiceTest.addEventListener('click', () => say(getLanguage() === 'ru' ? 'Проверка русской речи. Если вы слышите звук, голос работает.' : 'Қазақша дауыс тексеріліп жатыр. Дыбыс естілсе, дауыс жұмыс істейді.', true));
+  function unlockAudio() {
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') audioContext.resume();
+    } catch (_) { /* Browser may not support Web Audio. */ }
+  }
+  function playPriorityTone(priority) {
+    if (priority > 2) return;
+    try {
+      unlockAudio();
+      const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
+      oscillator.frequency.value = priority === 1 ? 880 : 660; gain.gain.value = Math.min(0.12, Number(volumeControl.value) * 0.12);
+      oscillator.connect(gain); gain.connect(audioContext.destination); oscillator.start(); oscillator.stop(audioContext.currentTime + 0.1);
+    } catch (_) { /* Speech still works if Web Audio is unavailable. */ }
+  }
+  function speakNext() {
+    if (!('speechSynthesis' in window)) { speechQueue.length = 0; return; }
+    if (!voice.checked || !speechQueue.length || speechSynthesis.speaking) return;
+    const next = speechQueue.shift(); currentSpeechPriority = next.priority;
+    playPriorityTone(next.priority);
+    const utterance = say(next.text);
+    if (!utterance) { currentSpeechPriority = 99; return; }
+    utterance.onend = () => { currentSpeechPriority = 99; speakNext(); };
+    utterance.onerror = () => { currentSpeechPriority = 99; speakNext(); };
+  }
+  function queueSpeech(objects) {
+    if (!voice.checked) return;
+    const now = Date.now();
+    const eligible = objects.map(item => ({...item, priority: Number(item.priority) || 4}))
+      .filter(item => now - (lastSpeechByMessage.get(`${item.class_name}|${item.position}`) || 0) >= speechCooldownMs)
+      .sort((a,b) => a.priority - b.priority || b.confidence - a.confidence);
+    for (const item of eligible.slice(0, 3)) {
+      const key = `${item.class_name}|${item.position}`;
+      if (speechQueue.some(queued => queued.key === key)) continue;
+      const confidenceText = getLanguage() === 'ru' ? `Уверенность ${Math.round(item.confidence * 100)} процентов.` : `Сенімділік ${Math.round(item.confidence * 100)} пайыз.`;
+      const phrase = detailControl.value === 'full' ? `${item.message} ${confidenceText}` : item.message;
+      if (item.priority < currentSpeechPriority && 'speechSynthesis' in window && speechSynthesis.speaking) {
+        speechSynthesis.cancel(); speechQueue.unshift({key, priority:item.priority, text:phrase}); currentSpeechPriority = item.priority;
+      } else speechQueue.push({key, priority:item.priority, text:phrase});
+      lastSpeechByMessage.set(key, now);
+    }
+    speechQueue.sort((a,b) => a.priority - b.priority);
+    speakNext();
+  }
+  voiceTest.addEventListener('click', () => { unlockAudio(); clearSpeechQueue(); say(getLanguage() === 'ru' ? 'Проверка речи. Настройте громкость.' : 'Дауыс тексерісі. Дыбыс деңгейін реттеңіз.', true); });
   readTextButton.addEventListener('click', async () => {
     if (!stream || busy || video.readyState < 2) return;
     busy = true; readTextButton.disabled = true; ocrResult.textContent = 'Кадрдағы мәтін оқылып жатыр…'; status.textContent = 'OCR мәтінді оқып жатыр…';
@@ -133,20 +189,22 @@
         detail.textContent = isRussian
           ? 'Эта модель ищет только знакомые классы COCO (например, человек, стул, чашка, автомобиль). Стены, ямы и лестницы она распознавать не обучена. Проверьте свет и наведите камеру на объект целиком.'
           : 'Бұл модель тек COCO санаттарын іздейді (мысалы, адам, орындық, кесе, көлік). Қабырға, шұңқыр және баспалдақты тануға үйретілмеген. Жарықты тексеріп, камераны нысан толық көрінетіндей бағыттаңыз.';
-        if (data.model) detail.textContent += isRussian ? ` Модель: ${data.model}, порог: ${Math.round(data.confidence_threshold * 100)}%.` : ` Модель: ${data.model}, шек: ${Math.round(data.confidence_threshold * 100)}%.`;
+        if (data.model) detail.textContent += isRussian
+          ? ` Модель ${data.model}; кадр ${data.frame_width}×${data.frame_height}; обработка ${data.inference_ms} мс; порог ${Math.round(data.confidence_threshold * 100)}%.`
+          : ` Модель ${data.model}; кадр ${data.frame_width}×${data.frame_height}; өңдеу ${data.inference_ms} мс; шек ${Math.round(data.confidence_threshold * 100)}%.`;
         if (Date.now() - lastDetectionAt > 5000) lastSpeechByMessage.clear();
         status.textContent = isRussian ? 'Кадр проверен.' : 'Кадр тексерілді.';
         return;
       }
       const visibleObjects = objects.slice(0, 5);
       result.textContent = visibleObjects.map(item => `${item.message} (${Math.round(item.confidence * 100)}%)`).join(' ');
-      detail.textContent = `Барлығы ${objects.length} нысан анықталды. Бірдей дауыс хабарламасы 5 секунд ішінде қайталанбайды.`;
-      if (data.model) detail.textContent += ` ${data.model} · шек ${Math.round(data.confidence_threshold * 100)}%.`;
+      const isRussian = getLanguage() === 'ru';
+      detail.textContent = isRussian
+        ? `Найдено: ${objects.length}. ${data.model}; кадр ${data.frame_width}×${data.frame_height}; обработка ${data.inference_ms} мс; порог ${Math.round(data.confidence_threshold * 100)}%.`
+        : `${objects.length} нысан табылды. ${data.model}; кадр ${data.frame_width}×${data.frame_height}; өңдеу ${data.inference_ms} мс; шек ${Math.round(data.confidence_threshold * 100)}%.`;
       const now = Date.now(); lastDetectionAt = now;
       status.textContent = 'Көрініс тексеріліп жатыр.';
-      const announceable = objects.find(item => now - (lastSpeechByMessage.get(item.message) || 0) >= speechCooldownMs);
-      const speechBusy = 'speechSynthesis' in window && speechSynthesis.speaking;
-      if (announceable && !speechBusy && say(announceable.message)) lastSpeechByMessage.set(announceable.message, now);
+      queueSpeech(objects);
     } catch (error) { status.textContent = error.message || 'Серверге қосыла алмады.'; }
     finally { busy = false; }
   }
@@ -160,6 +218,7 @@
     status.textContent = 'Көрініс тексеріліп жатыр.'; timer = setInterval(scan, 1300); scan();
   }
   start.addEventListener('click', async () => {
+    unlockAudio();
     start.disabled = true; status.textContent = 'Камераға қосылып жатыр…';
     try { await openCamera(); }
     catch (error) {
@@ -179,8 +238,8 @@
       status.textContent = error.name === 'OverconstrainedError' ? 'Бұл бағыттағы камера құрылғыда жоқ.' : 'Камера ауыспады. Браузердің камера рұқсатын тексеріңіз.';
     }
   });
-  stop.addEventListener('click', () => { clearInterval(timer); timer = null; lastSpeechByMessage.clear(); lastDetectionAt = 0; if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
-    video.classList.remove('active'); placeholder.hidden = false; live.classList.remove('active'); overlayContext.clearRect(0, 0, overlay.width, overlay.height); start.disabled = false; stop.disabled = true; switchCamera.disabled = true; compareButton.disabled = true; readTextButton.disabled = true; status.textContent = 'Камера тоқтатылды.'; if ('speechSynthesis' in window) speechSynthesis.cancel(); });
+  stop.addEventListener('click', () => { clearInterval(timer); timer = null; lastSpeechByMessage.clear(); lastDetectionAt = 0; clearSpeechQueue(); if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
+    video.classList.remove('active'); placeholder.hidden = false; live.classList.remove('active'); overlayContext.clearRect(0, 0, overlay.width, overlay.height); start.disabled = false; stop.disabled = true; switchCamera.disabled = true; compareButton.disabled = true; readTextButton.disabled = true; status.textContent = 'Камера тоқтатылды.'; });
 })();
 </script>
 </body>

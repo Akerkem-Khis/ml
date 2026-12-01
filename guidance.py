@@ -87,25 +87,75 @@ KAZAKH_LABELS = {
     "stairs": "баспалдақ",
 }
 
+RUSSIAN_LABELS = {
+    "person": "человек", "bicycle": "велосипед", "car": "машина",
+    "motorcycle": "мотоцикл", "airplane": "самолёт", "bus": "автобус",
+    "train": "поезд", "truck": "грузовик", "boat": "лодка",
+    "traffic light": "светофор", "fire hydrant": "пожарный гидрант",
+    "stop sign": "знак стоп", "parking meter": "паркомат",
+    "bench": "скамейка", "bird": "птица", "cat": "кошка", "dog": "собака",
+    "horse": "лошадь", "sheep": "овца", "cow": "корова", "elephant": "слон",
+    "bear": "медведь", "zebra": "зебра", "giraffe": "жираф",
+    "backpack": "рюкзак", "umbrella": "зонт", "handbag": "сумка",
+    "tie": "галстук", "suitcase": "чемодан", "frisbee": "фрисби",
+    "skis": "лыжи", "snowboard": "сноуборд", "sports ball": "мяч",
+    "kite": "воздушный змей", "baseball bat": "бейсбольная бита",
+    "baseball glove": "бейсбольная перчатка", "skateboard": "скейтборд",
+    "surfboard": "доска для сёрфинга", "tennis racket": "теннисная ракетка",
+    "bottle": "бутылка", "wine glass": "бокал", "cup": "чашка",
+    "fork": "вилка", "knife": "нож", "spoon": "ложка", "bowl": "миска",
+    "banana": "банан", "apple": "яблоко", "sandwich": "бутерброд",
+    "orange": "апельсин", "broccoli": "брокколи", "carrot": "морковь",
+    "hot dog": "хот-дог", "pizza": "пицца", "donut": "пончик",
+    "cake": "торт", "chair": "стул", "couch": "диван",
+    "potted plant": "растение в горшке", "bed": "кровать",
+    "dining table": "обеденный стол", "toilet": "унитаз", "tv": "телевизор",
+    "laptop": "ноутбук", "mouse": "компьютерная мышь", "remote": "пульт",
+    "keyboard": "клавиатура", "cell phone": "телефон",
+    "microwave": "микроволновая печь", "oven": "духовка",
+    "toaster": "тостер", "sink": "раковина", "refrigerator": "холодильник",
+    "book": "книга", "clock": "часы", "vase": "ваза", "scissors": "ножницы",
+    "teddy bear": "плюшевый медведь", "hair drier": "фен",
+    "toothbrush": "зубная щётка", "stairs": "лестница",
+}
 
-def kazakh_label(label: str) -> str:
-    """Return a Kazakh name for a detector class, including unknown classes."""
+
+def normalize_language(language: str | None) -> str:
+    """Accept only the two languages offered in the user interface."""
+    return "ru" if isinstance(language, str) and language.lower().startswith("ru") else "kk"
+
+
+def localized_label(label: str, language: str = "kk") -> str:
+    """Translate a COCO class name for the selected speech language."""
+    if normalize_language(language) == "ru":
+        return RUSSIAN_LABELS.get(label, "неизвестный объект")
     return KAZAKH_LABELS.get(label, "анықталмаған нысан")
 
 
-def get_position(detection: Detection, frame_width: int) -> str:
+def kazakh_label(label: str) -> str:
+    """Return a Kazakh name for a detector class, including unknown classes."""
+    return localized_label(label, "kk")
+
+
+def get_position(detection: Detection, frame_width: int, language: str = "kk") -> str:
     """Return the horizontal position based on the box center."""
     x1, _, x2, _ = detection.box
     center_x = (x1 + x2) / 2
+    if normalize_language(language) == "ru":
+        return "слева" if center_x < frame_width / 3 else "справа" if center_x > frame_width * 2 / 3 else "впереди"
     return "сол жақта" if center_x < frame_width / 3 else "оң жақта" if center_x > frame_width * 2 / 3 else "алдыңызда"
 
 
-def make_guidance(detection: Detection, frame_width: int, frame_height: int) -> str:
-    """Turn a detection into a short directional cue (not a safety guarantee)."""
+def make_guidance(detection: Detection, frame_width: int, frame_height: int, language: str = "kk") -> str:
+    """Return a short directional cue, never a distance or safety estimate."""
     x1, y1, x2, y2 = detection.box
-    position = get_position(detection, frame_width)
-    # Use the bounding box's frame-area ratio as a rough prominence cue, not meters.
-    box_area_ratio = max(0.0, (x2 - x1) * (y2 - y1) / (frame_width * frame_height))
-    label = kazakh_label(detection.label)
+    position = get_position(detection, frame_width, language)
+    # Box size is only visual prominence; this single camera cannot measure meters.
+    frame_area = max(1, frame_width * frame_height)
+    box_area_ratio = max(0.0, (x2 - x1) * (y2 - y1) / frame_area)
+    label = localized_label(detection.label, language)
+    if normalize_language(language) == "ru":
+        prominence = " Крупный объект." if box_area_ratio > 0.18 else ""
+        return f"{label}, {position}.{prominence}"
     prominence = " Ірі көрінеді." if box_area_ratio > 0.18 else ""
     return f"{label}, {position}.{prominence}"

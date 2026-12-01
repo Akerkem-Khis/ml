@@ -12,7 +12,7 @@
     h1{font-size:clamp(2.1rem,7vw,3.6rem);line-height:1.05;margin:10px 0 12px;letter-spacing:-.04em}header p{color:var(--muted);max-width:650px;margin:0}
     .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 60px #0003}.camera{position:relative;min-height:300px;background:#08100f;border-radius:15px;overflow:hidden;display:grid;place-items:center}video{width:100%;height:100%;min-height:300px;object-fit:contain;display:none}video.active{display:block}.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.placeholder{color:var(--muted);text-align:center;padding:30px}.placeholder span{font-size:3rem;display:block;margin-bottom:8px}.live{position:absolute;top:13px;left:13px;padding:5px 10px;border-radius:99px;background:#172b26d9;font-size:.8rem;display:none}.live.active{display:block}.live i{display:inline-block;width:9px;height:9px;background:var(--accent);border-radius:50%;margin-right:7px}
     .controls{display:flex;gap:12px;margin-top:15px;flex-wrap:wrap}button{font:inherit;font-weight:750;border:0;border-radius:13px;padding:12px 18px;min-height:54px;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--accent);color:#142017;flex:1}.secondary{background:#263b36;color:var(--ink);border:1px solid #456058}.status{margin:13px 2px 0;color:var(--muted);min-height:1.5em}
-    h2{font-size:1.1rem;margin:2px 0 8px}.result{color:var(--accent);font-size:1.2rem;font-weight:700;min-height:3.1em}.hint{color:var(--muted);font-size:.95rem}.switch-row{display:flex;align-items:center;gap:12px;margin:20px 0 8px}.switch-row input{width:24px;height:24px;accent-color:var(--accent)}.voice-test{width:100%;margin:8px 0}.notice{margin-top:18px;border-left:4px solid var(--accent);padding:12px 15px;color:var(--muted);background:#172824;border-radius:0 12px 12px 0;font-size:.9rem}
+    h2{font-size:1.1rem;margin:2px 0 8px}.result{color:var(--accent);font-size:1.2rem;font-weight:700;min-height:3.1em}.hint{color:var(--muted);font-size:.95rem}.switch-row{display:flex;align-items:center;gap:12px;margin:20px 0 8px}.switch-row input{width:24px;height:24px;accent-color:var(--accent)}.voice-test{width:100%;margin:8px 0}.language-row{display:grid;gap:6px;margin:18px 0 8px;font-weight:700}.language-row select{font:inherit;color:var(--ink);background:#20342e;border:1px solid #557066;border-radius:11px;min-height:50px;padding:8px 12px}.language-row select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.notice{margin-top:18px;border-left:4px solid var(--accent);padding:12px 15px;color:var(--muted);background:#172824;border-radius:0 12px 12px 0;font-size:.9rem}
     @media(max-width:690px){main{padding:25px 15px}.layout{grid-template-columns:1fr}.camera,video{min-height:230px}.panel{padding:15px}}
   </style>
 </head>
@@ -30,12 +30,18 @@
       <div class="status" id="status" role="status" aria-live="polite">Дайын. Камераны қосыңыз.</div>
     </section>
     <aside class="panel" aria-label="Анықтау нәтижесі">
+      <label class="language-row" for="language">Дауыс тілі / Язык речи
+        <select id="language" aria-label="Дауыс тілін таңдаңыз / Выберите язык речи">
+          <option value="kk">Қазақша</option>
+          <option value="ru">Русский</option>
+        </select>
+      </label>
       <h2>Соңғы анықтау</h2><div class="result" id="result" aria-live="polite">Әзірге нысан жоқ.</div>
       <p class="hint" id="detail">Камера іске қосылғанда нәтиже осында көрсетіледі.</p>
       <label class="switch-row"><input id="voice" type="checkbox" checked><span>Дауыстап айту</span></label>
       <button class="secondary voice-test" id="voice-test" type="button">Дауысты тексеру</button>
       <h2>Модельдерді салыстыру</h2><p class="hint" id="comparison" aria-live="polite">Камераны қосып, осы кадрды YOLOv8n, YOLOv8s және YOLO26n модельдерімен салыстырыңыз. Кадрдағы нәтиже дәлдік метрикасын алмастырмайды.</p>
-      <p class="hint">Дауыс браузер арқылы ойнатылады. Қазақша дауыс құрылғыда болмаса, браузер әдепкі дауысты қолдануы мүмкін.</p>
+      <p class="hint">Дауыс браузерде ойнатылады. Таңдалған тілдің дауысы Windows-та болмаса, браузердің әдепкі дауысы қолданылуы мүмкін.</p>
     </aside>
   </div>
   <div class="notice"><strong>Ескерту:</strong> бұл — тәжірибелік жоба. Ол кедергілерді өткізіп алуы немесе қате тануы мүмкін; қауіпсіз жүруге арналған құралдардың орнына қолданбаңыз.</div>
@@ -44,8 +50,17 @@
 (() => {
   const video = document.querySelector('#camera'), start = document.querySelector('#start'), stop = document.querySelector('#stop'), switchCamera = document.querySelector('#switch-camera'), compareButton = document.querySelector('#compare');
   const status = document.querySelector('#status'), result = document.querySelector('#result'), detail = document.querySelector('#detail');
-  const placeholder = document.querySelector('#placeholder'), live = document.querySelector('#live'), voice = document.querySelector('#voice'), voiceTest = document.querySelector('#voice-test'), comparison = document.querySelector('#comparison');
-  const canvas = document.createElement('canvas'), overlay = document.querySelector('#overlay'), overlayContext = overlay.getContext('2d'); let stream = null, timer = null, busy = false, previous = '', lastSpeech = 0, repeatCount = 0, lastDetectionAt = 0, facingMode = 'environment';
+  const placeholder = document.querySelector('#placeholder'), live = document.querySelector('#live'), voice = document.querySelector('#voice'), voiceTest = document.querySelector('#voice-test'), comparison = document.querySelector('#comparison'), languageSelect = document.querySelector('#language');
+  const canvas = document.createElement('canvas'), overlay = document.querySelector('#overlay'), overlayContext = overlay.getContext('2d'); let stream = null, timer = null, busy = false, lastDetectionAt = 0, facingMode = 'environment';
+  const lastSpeechByMessage = new Map(), speechCooldownMs = 5000;
+  const getLanguage = () => languageSelect.value === 'ru' ? 'ru' : 'kk';
+  languageSelect.value = localStorage.getItem('sezun-speech-language') === 'ru' ? 'ru' : 'kk';
+  languageSelect.addEventListener('change', () => {
+    localStorage.setItem('sezun-speech-language', getLanguage());
+    lastSpeechByMessage.clear();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    status.textContent = getLanguage() === 'ru' ? 'Язык речи: русский.' : 'Дауыс тілі: қазақша.';
+  });
   function drawBoxes(objects) {
     const rect = overlay.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     overlay.width = Math.round(rect.width * dpr); overlay.height = Math.round(rect.height * dpr);
@@ -65,20 +80,21 @@
   const say = (text, force = false) => {
     if (!force && !voice.checked) return false;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = 'Бұл браузерде дауыстап айту қолжетімсіз. Chrome немесе Edge қолданып көріңіз.'; return false; }
-    const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'kk-KZ'; utterance.rate = 0.92;
-    const kazakhVoice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith('kk'));
-    if (kazakhVoice) utterance.voice = kazakhVoice;
-    utterance.onstart = () => { status.textContent = 'Дауыс ойнатылып жатыр.'; };
+    const language = getLanguage(), prefix = language === 'ru' ? 'ru' : 'kk';
+    const utterance = new SpeechSynthesisUtterance(text); utterance.lang = language === 'ru' ? 'ru-RU' : 'kk-KZ'; utterance.rate = 0.92;
+    const selectedVoice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith(prefix));
+    if (selectedVoice) utterance.voice = selectedVoice;
+    utterance.onstart = () => { status.textContent = selectedVoice ? 'Дауыс ойнатылып жатыр.' : 'Таңдалған тілдің жүйелік дауысы табылмады; браузердің әдепкі дауысы қолданылуы мүмкін.'; };
     utterance.onerror = () => { status.textContent = 'Дауыс ойнатылмады. Құрылғы дыбысын және браузердің сөйлеу баптауын тексеріңіз.'; };
     speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(utterance); return true;
   };
-  voiceTest.addEventListener('click', () => say('Қазақша дауыс тексеріліп жатыр. Дыбыс естілсе, дауыс жұмыс істейді.', true));
+  voiceTest.addEventListener('click', () => say(getLanguage() === 'ru' ? 'Проверка русской речи. Если вы слышите звук, голос работает.' : 'Қазақша дауыс тексеріліп жатыр. Дыбыс естілсе, дауыс жұмыс істейді.', true));
   compareButton.addEventListener('click', async () => {
     if (!stream || busy || video.readyState < 2) return;
     busy = true; compareButton.disabled = true; comparison.textContent = 'Бір кадр үш модельде өңделіп жатыр…';
     try {
       canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const response = await fetch('/compare', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72)})});
+      const response = await fetch('/compare', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72),language:getLanguage()})});
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Салыстыру орындалмады.');
       comparison.innerHTML = data.models.map(item => `<strong>${item.model}</strong>: ${item.count} нысан · ${item.inference_ms} мс${item.top.length ? ` · ${item.top.map(object => `${object.label} (${Math.round(object.confidence * 100)}%)`).join(', ')}` : ''}`).join('<br>');
     } catch (error) { comparison.textContent = error.message || 'Модельдерді салыстыру мүмкін болмады.'; }
@@ -89,19 +105,18 @@
     try {
       canvas.width = video.videoWidth; canvas.height = video.videoHeight;
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const response = await fetch('/detect', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72)})});
+      const response = await fetch('/detect', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.72),language:getLanguage()})});
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Қате пайда болды.');
       const objects = data.objects || [];
       drawBoxes(objects);
-      if (!objects.length) { result.textContent = 'Нысан анықталмады.'; detail.textContent = 'Камера көрінісінен таныс нысан табылған жоқ.'; if (Date.now() - lastDetectionAt > 5000) { previous = ''; repeatCount = 0; } status.textContent = 'Көрініс тексеріліп жатыр.'; return; }
+      if (!objects.length) { result.textContent = 'Нысан анықталмады.'; detail.textContent = 'Камера көрінісінен таныс нысан табылған жоқ.'; if (Date.now() - lastDetectionAt > 5000) lastSpeechByMessage.clear(); status.textContent = 'Көрініс тексеріліп жатыр.'; return; }
       const visibleObjects = objects.slice(0, 5);
       result.textContent = visibleObjects.map(item => `${item.message} (${Math.round(item.confidence * 100)}%)`).join(' ');
-      detail.textContent = `Барлығы ${objects.length} нысан анықталды. Дауыс алғашқы ${Math.min(3, objects.length)} нысанды айтады.`;
-      const speechText = objects.slice(0, 3).map(item => item.message).join(' ');
+      detail.textContent = `Барлығы ${objects.length} нысан анықталды. Бірдей дауыс хабарламасы 5 секунд ішінде қайталанбайды.`;
       const now = Date.now(); lastDetectionAt = now;
       status.textContent = 'Көрініс тексеріліп жатыр.';
-      if (speechText !== previous) { previous = speechText; repeatCount = 0; }
-      if (repeatCount < 2 && (repeatCount === 0 || now - lastSpeech >= 4000) && say(speechText)) { repeatCount += 1; lastSpeech = now; }
+      const announceable = objects.find(item => now - (lastSpeechByMessage.get(item.message) || 0) >= speechCooldownMs);
+      if (announceable && say(announceable.message)) lastSpeechByMessage.set(announceable.message, now);
     } catch (error) { status.textContent = error.message || 'Серверге қосыла алмады.'; }
     finally { busy = false; }
   }
@@ -124,7 +139,7 @@
     }
   });
   switchCamera.addEventListener('click', async () => {
-    const previousMode = facingMode; clearInterval(timer); timer = null; previous = ''; repeatCount = 0; lastDetectionAt = 0;
+    const previousMode = facingMode; clearInterval(timer); timer = null; lastSpeechByMessage.clear(); lastDetectionAt = 0;
     if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
     switchCamera.disabled = true; stop.disabled = true; compareButton.disabled = true; status.textContent = 'Камера ауыстырылып жатыр…';
     facingMode = previousMode === 'environment' ? 'user' : 'environment';
@@ -134,7 +149,7 @@
       status.textContent = error.name === 'OverconstrainedError' ? 'Бұл бағыттағы камера құрылғыда жоқ.' : 'Камера ауыспады. Браузердің камера рұқсатын тексеріңіз.';
     }
   });
-  stop.addEventListener('click', () => { clearInterval(timer); timer = null; previous = ''; repeatCount = 0; lastDetectionAt = 0; if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
+  stop.addEventListener('click', () => { clearInterval(timer); timer = null; lastSpeechByMessage.clear(); lastDetectionAt = 0; if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
     video.classList.remove('active'); placeholder.hidden = false; live.classList.remove('active'); overlayContext.clearRect(0, 0, overlay.width, overlay.height); start.disabled = false; stop.disabled = true; switchCamera.disabled = true; compareButton.disabled = true; status.textContent = 'Камера тоқтатылды.'; if ('speechSynthesis' in window) speechSynthesis.cancel(); });
 })();
 </script>

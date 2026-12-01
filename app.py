@@ -13,11 +13,11 @@ from flask import Flask, jsonify, render_template, request
 try:
     from .config import MODEL_NAME
     from .detector import ObjectDetector
-    from .guidance import get_position, kazakh_label, make_guidance
+    from .guidance import get_position, localized_label, make_guidance, normalize_language
 except ImportError:  # python app.py from the project folder
     from config import MODEL_NAME
     from detector import ObjectDetector
-    from guidance import get_position, kazakh_label, make_guidance
+    from guidance import get_position, localized_label, make_guidance, normalize_language
 
 app = Flask(__name__)
 detector: ObjectDetector | None = None
@@ -34,6 +34,7 @@ def detect():
     global detector
     payload = request.get_json(silent=True) or {}
     image_data = payload.get("image", "")
+    language = normalize_language(payload.get("language", "kk"))
     if not image_data.startswith("data:image/") or "," not in image_data:
         return jsonify(error="Камерадан кадр алынбады."), 400
     try:
@@ -45,11 +46,11 @@ def detect():
             detector = ObjectDetector(MODEL_NAME)
         found = detector.detect(frame)
         return jsonify(objects=[{
-            "label": kazakh_label(item.label),
+            "label": localized_label(item.label, language),
             "confidence": round(item.confidence, 2),
             "box": list(item.box),
-            "position": get_position(item, frame.shape[1]),
-            "message": make_guidance(item, frame.shape[1], frame.shape[0]),
+            "position": get_position(item, frame.shape[1], language),
+            "message": make_guidance(item, frame.shape[1], frame.shape[0], language),
         } for item in found[:8]])
     except Exception:
         logging.exception("Кадрды өңдеу сәтсіз аяқталды")
@@ -61,6 +62,7 @@ def compare():
     """Run the same frame through the two bundled COCO pretrained models."""
     payload = request.get_json(silent=True) or {}
     image_data = payload.get("image", "")
+    language = normalize_language(payload.get("language", "kk"))
     if not image_data.startswith("data:image/") or "," not in image_data:
         return jsonify(error="Камерадан кадр алынбады."), 400
     try:
@@ -81,7 +83,7 @@ def compare():
                 "inference_ms": round(elapsed_ms, 1),
                 "count": len(found),
                 "top": [{
-                    "label": kazakh_label(item.label),
+                    "label": localized_label(item.label, language),
                     "confidence": round(item.confidence, 2),
                 } for item in found[:3]],
             })

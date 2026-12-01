@@ -14,10 +14,12 @@ try:
     from .config import MODEL_NAME
     from .detector import ObjectDetector
     from .guidance import get_position, localized_label, make_guidance, normalize_language
+    from .ocr import OCRUnavailableError, read_text
 except ImportError:  # python app.py from the project folder
     from config import MODEL_NAME
     from detector import ObjectDetector
     from guidance import get_position, localized_label, make_guidance, normalize_language
+    from ocr import OCRUnavailableError, read_text
 
 app = Flask(__name__)
 detector: ObjectDetector | None = None
@@ -55,6 +57,27 @@ def detect():
     except Exception:
         logging.exception("Кадрды өңдеу сәтсіз аяқталды")
         return jsonify(error="Кадрды өңдеу мүмкін болмады. Сервер журналын тексеріңіз."), 500
+
+
+@app.post("/read-text")
+def read_camera_text():
+    """Run OCR only when the user asks to read the current camera frame."""
+    payload = request.get_json(silent=True) or {}
+    image_data = payload.get("image", "")
+    if not image_data.startswith("data:image/") or "," not in image_data:
+        return jsonify(error="Камерадан кадр алынбады."), 400
+    try:
+        raw = base64.b64decode(image_data.split(",", 1)[1], validate=True)
+        frame = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if frame is None:
+            raise ValueError("Invalid image")
+        lines = read_text(frame)
+        return jsonify(lines=lines, text="\n".join(line["text"] for line in lines))
+    except OCRUnavailableError as error:
+        return jsonify(error=str(error)), 503
+    except Exception:
+        logging.exception("Мәтінді тану сәтсіз аяқталды")
+        return jsonify(error="Мәтінді тану мүмкін болмады. Сервер журналын тексеріңіз."), 500
 
 
 @app.post("/compare")
